@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+*.egg-info/
+dist/
+build/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Local databases and vector data
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Test and tool caches
+.pytest_cache/
+.ruff_cache/
+evals/results/
