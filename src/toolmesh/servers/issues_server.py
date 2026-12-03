@@ -2,8 +2,11 @@ from typing import Any
 
 from mcp.server import MCPServer
 
+from toolmesh.logging_config import get_logger, setup_logging
 from toolmesh.servers.mock_store import load_state, save_state
 
+# Explicit name ensures `python -m ...` (__main__) still logs under the 'toolmesh' hierarchy.
+logger = get_logger("toolmesh.servers.issues_server")
 VALID_STATUSES = {"open", "in_progress", "closed"}
 VALID_PRIORITIES = {"low", "medium", "high"}
 
@@ -42,6 +45,7 @@ def create_issue(
     }
     state["issues"].append(issue)
     save_state(state)
+    logger.info("Created issue %s (priority=%s)", issue_id, priority)
     return issue
 
 
@@ -77,6 +81,7 @@ def update_issue_status(issue_id: str, status: str) -> dict[str, Any]:
     issue = _find_issue(state, issue_id)
     issue["status"] = status
     save_state(state)
+    logger.info("Updated issue %s status -> %s", issue_id, status)
     return issue
 
 
@@ -99,6 +104,7 @@ def close_issue(issue_id: str, resolution: str = "resolved") -> dict[str, Any]:
     issue["status"] = "closed"
     issue["resolution"] = resolution
     save_state(state)
+    logger.info("Closed issue %s", issue_id)
     return issue
 
 
@@ -108,12 +114,15 @@ def delete_issue(issue_id: str) -> dict[str, str]:
     state = load_state()
     remaining = [i for i in state["issues"] if i["id"] != issue_id]
     if len(remaining) == len(state["issues"]):
+        logger.warning("Cannot delete missing issue %s", issue_id)
         raise ValueError(f"Issue '{issue_id}' not found.")
 
     state["issues"] = remaining
     save_state(state)
+    logger.info("Deleted issue %s", issue_id)
     return {"deleted": issue_id}
 
 
 if __name__ == "__main__":
+    setup_logging()
     mcp.run(transport="stdio")

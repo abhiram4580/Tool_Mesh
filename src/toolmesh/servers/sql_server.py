@@ -5,8 +5,11 @@ from typing import Any
 from mcp.server import MCPServer
 
 from toolmesh.config import get_settings
+from toolmesh.logging_config import get_logger, setup_logging
 from toolmesh.servers.sample_db import ensure_sample_db
 
+# Explicit name ensures `python -m ...` (__main__) still logs under the 'toolmesh' hierarchy.
+logger = get_logger("toolmesh.servers.sql_server")
 mcp = MCPServer("sql")
 
 FORBIDDEN_KEYWORDS = re.compile(
@@ -38,16 +41,20 @@ def validate_select_sql(query: str) -> str:
         cleaned = cleaned[:-1].strip()
 
     if not cleaned:
+        logger.warning("Blocked empty SQL query")
         raise ValueError("Query must not be empty.")
     if ";" in cleaned:
+        logger.warning("Blocked multi-statement SQL query")
         raise ValueError("Multiple SQL statements are not allowed.")
     if not re.match(r"^(SELECT|WITH)\b", cleaned, flags=re.IGNORECASE):
+        logger.warning("Blocked non-SELECT SQL query")
         raise ValueError("Only SELECT queries are allowed.")
 
     # Mask quoted string literals so values like 'delete me' don't trigger keyword blocking.
     unquoted = re.sub(r"'([^']|'')*'|\"([^\"]|\"\")*\"", " ", cleaned)
     match = FORBIDDEN_KEYWORDS.search(unquoted)
     if match:
+        logger.warning("Blocked forbidden SQL keyword '%s' in read-only query", match.group(1))
         raise ValueError(f"Forbidden SQL keyword '{match.group(1)}' in read-only query.")
 
     return cleaned
@@ -104,6 +111,7 @@ def run_select_query(query: str, max_rows: int = 50) -> dict[str, Any]:
         cursor = conn.execute(cleaned_sql)
         columns = [col[0] for col in (cursor.description or [])]
         rows = cursor.fetchmany(limit)
+        logger.debug("Executed read-only SELECT returning %d rows", len(rows))
         return {
             "columns": columns,
             "rows": [dict(row) for row in rows],
@@ -114,4 +122,5 @@ def run_select_query(query: str, max_rows: int = 50) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
+    setup_logging()
     mcp.run(transport="stdio")

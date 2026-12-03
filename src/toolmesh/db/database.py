@@ -6,6 +6,7 @@ import sqlite3
 from mcp.server import MCPServer
 
 from toolmesh.config import Settings, get_settings
+from toolmesh.logging_config import get_logger
 from toolmesh.registry.models import RiskLevel
 from toolmesh.registry.repository import (
     insert_policy_if_missing,
@@ -15,6 +16,8 @@ from toolmesh.registry.repository import (
 from toolmesh.servers import issues_server, notes_server, sql_server
 from toolmesh.servers.mock_store import load_state
 from toolmesh.servers.sample_db import ensure_sample_db
+
+logger = get_logger(__name__)
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 
@@ -101,6 +104,7 @@ async def async_init_database(settings: Settings | None = None) -> None:
 
     schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
     conn = get_connection(cfg.db_path)
+    tool_count = 0
     try:
         conn.executescript(schema_sql)
 
@@ -116,6 +120,7 @@ async def async_init_database(settings: Settings | None = None) -> None:
             tools = await spec.mcp.list_tools()
             for tool in tools:
                 if tool.name not in spec.risk_levels:
+                    logger.error("Tool %s.%s is missing a risk_level mapping", spec.id, tool.name)
                     raise KeyError(f"Missing risk_level for {spec.id}.{tool.name}")
                 upsert_tool(
                     conn,
@@ -126,6 +131,7 @@ async def async_init_database(settings: Settings | None = None) -> None:
                     input_schema=tool.input_schema,
                     risk_level=spec.risk_levels[tool.name],
                 )
+                tool_count += 1
 
         for target_type, target_value, effect, limit, desc in DEFAULT_POLICIES:
             insert_policy_if_missing(
@@ -138,6 +144,12 @@ async def async_init_database(settings: Settings | None = None) -> None:
             )
 
         conn.commit()
+        logger.info(
+            "Database initialized: %d servers, %d tools, %d default policies",
+            len(SERVER_SPECS),
+            tool_count,
+            len(DEFAULT_POLICIES),
+        )
     finally:
         conn.close()
 

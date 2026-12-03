@@ -21,12 +21,15 @@ def _test_settings(tmp_path: Path) -> Settings:
         db_path=tmp_path / "toolmesh.db",
         sample_db_path=tmp_path / "sample.db",
         mock_state_path=tmp_path / "mock_state.json",
+        log_dir=tmp_path / "logs",
+        log_level="INFO",
     )
 
 
 def _stdio_params(module_path: str, data_dir: Path) -> StdioServerParameters:
     env = dict(os.environ)
     env["TOOLMESH_DATA_DIR"] = str(data_dir)
+    env["TOOLMESH_LOG_DIR"] = str(data_dir / "logs")
     return StdioServerParameters(
         command=sys.executable,
         args=["-m", module_path],
@@ -208,6 +211,7 @@ def test_sql_mcp_server_stdio_readonly(tmp_path: Path) -> None:
 
 def test_fastapi_health_and_registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TOOLMESH_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("TOOLMESH_LOG_DIR", str(tmp_path / "logs"))
     monkeypatch.delenv("TOOLMESH_DB_PATH", raising=False)
     monkeypatch.delenv("TOOLMESH_SAMPLE_DB_PATH", raising=False)
     monkeypatch.delenv("TOOLMESH_MOCK_STATE_PATH", raising=False)

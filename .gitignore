@@ -26,3 +26,7 @@ evals/results/
 
 # Local learning docs (kept locally, not pushed to GitHub)
 docs/
+
+# Logs
+logs/
+*.log

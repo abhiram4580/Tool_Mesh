@@ -6,16 +6,23 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 
 from toolmesh.config import get_settings
 from toolmesh.db.database import async_init_database, get_connection
+from toolmesh.logging_config import get_logger, setup_logging
 from toolmesh.registry.models import ServerRecord, ToolRecord
 from toolmesh.registry.repository import list_servers, list_tools
+
+logger = get_logger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
+    setup_logging(settings.log_dir, settings.log_level)
+    logger.info("Starting ToolMesh API and initializing registry database")
     await async_init_database(settings)
     app.state.settings = settings
+    logger.info("ToolMesh API startup complete")
     yield
+    logger.info("ToolMesh API shutting down")
 
 
 app = FastAPI(
@@ -39,6 +46,7 @@ def health(conn: sqlite3.Connection = Depends(get_db)) -> dict[str, str | int]:
     try:
         conn.execute("SELECT 1").fetchone()
     except sqlite3.Error as exc:
+        logger.exception("Health check database query failed")
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
 
     return {

@@ -2,8 +2,11 @@ from typing import Any
 
 from mcp.server import MCPServer
 
+from toolmesh.logging_config import get_logger, setup_logging
 from toolmesh.servers.mock_store import load_state, save_state
 
+# Explicit name ensures `python -m ...` (__main__) still logs under the 'toolmesh' hierarchy.
+logger = get_logger("toolmesh.servers.notes_server")
 mcp = MCPServer("notes")
 
 
@@ -22,6 +25,7 @@ def create_note(title: str, body: str, tags: list[str] | None = None) -> dict[st
     }
     state["notes"].append(note)
     save_state(state)
+    logger.info("Created note %s", note_id)
     return note
 
 
@@ -69,12 +73,15 @@ def delete_note(note_id: str) -> dict[str, str]:
     state = load_state()
     remaining = [n for n in state["notes"] if n["id"] != note_id]
     if len(remaining) == len(state["notes"]):
+        logger.warning("Cannot delete missing note %s", note_id)
         raise ValueError(f"Note '{note_id}' not found.")
 
     state["notes"] = remaining
     save_state(state)
+    logger.info("Deleted note %s", note_id)
     return {"deleted": note_id}
 
 
 if __name__ == "__main__":
+    setup_logging()
     mcp.run(transport="stdio")
