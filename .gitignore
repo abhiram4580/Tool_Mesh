@@ -23,3 +23,6 @@ data/
 .pytest_cache/
 .ruff_cache/
 evals/results/
+
+# Local learning docs (kept locally, not pushed to GitHub)
+docs/
