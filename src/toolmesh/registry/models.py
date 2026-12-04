@@ -36,3 +36,8 @@ class PolicyRecord(BaseModel):
     rate_limit_per_min: int | None
     description: str
     created_at: str
+
+
+class ToolSearchHit(BaseModel):
+    score: float
+    tool: ToolRecord

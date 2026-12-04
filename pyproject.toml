@@ -9,6 +9,7 @@ dependencies = [
     "mcp[cli]>=2.0.0",
     "pydantic>=2.0.0",
     "python-dotenv>=1.0.0",
+    "qdrant-client[fastembed]>=1.14.2",
     "uvicorn[standard]>=0.30.0",
 ]
 
@@ -26,3 +27,4 @@ packages = ["src/toolmesh"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
